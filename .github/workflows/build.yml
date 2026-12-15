@@ -36,7 +36,7 @@ jobs:
       build_name: ${{ steps.v.outputs.build_name }}
       number: ${{ steps.v.outputs.number }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: v
         name: Work out the version
         run: |
@@ -60,7 +60,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -82,7 +82,7 @@ jobs:
       APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
@@ -100,7 +100,7 @@ jobs:
           --dart-define=APP_VERSION=${{ needs.version.outputs.name }}
       - name: Sign, package and notarise
         run: tool/ci/macos_package.sh "build/macos/Build/Products/Release/Papyr.app" "Papyr-${{ needs.version.outputs.name }}-macOS.dmg"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Papyr-macOS
           path: Papyr-*-macOS.dmg
@@ -112,7 +112,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -144,7 +144,7 @@ jobs:
           } else { $iscc = (Get-Command iscc).Source }
           & $iscc "/DAppVersion=${{ needs.version.outputs.name }}" "/DSourceDir=$PWD\build\windows\x64\runner\Release" "/O$PWD" windows/installer/papyr.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Papyr-Windows
           path: |
@@ -162,7 +162,7 @@ jobs:
       IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
       IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
@@ -197,7 +197,7 @@ jobs:
         run: |
           if [ -f "$RUNNER_TEMP/signing.keychain-db" ]; then security delete-keychain "$RUNNER_TEMP/signing.keychain-db"; fi
           rm -f ~/Library/MobileDevice/Provisioning\ Profiles/papyr-ci.mobileprovision
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Papyr-iPad
           path: Papyr-*-iPad*.ipa
@@ -211,11 +211,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           name: Papyr ${{ needs.version.outputs.name }}
           prerelease: ${{ contains(needs.version.outputs.name, '-') }}
