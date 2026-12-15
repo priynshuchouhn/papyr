@@ -1,6 +1,6 @@
 # Roadmap
 
-## Done (0.1.0)
+## Done (1.0.0)
 
 Library (folders, favorites, recents, trash), native macOS menu bar, handwriting engine and laser pointer, paper and page templates with saved page sizes, images and text boxes, PDF import and annotation, typed markdown notes, full-text search, vector PDF export (original pages kept, ink on top), JSON/Markdown export, backup and restore, light and dark themes, macOS build.
 

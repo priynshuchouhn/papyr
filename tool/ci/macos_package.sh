@@ -54,13 +54,18 @@ else
 fi
 
 echo "Making $dmg"
-stage="$tmp/dmg-stage"
-rm -rf "$stage" && mkdir -p "$stage"
-cp -R "$app" "$stage/"
-ln -s /Applications "$stage/Applications"
+# dmgbuild lays out the installer window (background, icon positions) without
+# Finder; it is installed into a throwaway virtualenv so no system Python
+# is touched.
+venv="$tmp/dmgbuild-venv"
+if [ ! -x "$venv/bin/dmgbuild" ]; then
+  python3 -m venv "$venv"
+  "$venv/bin/python" -m pip install --quiet --disable-pip-version-check "dmgbuild==1.6.5"
+fi
 rm -f "$dmg"
-hdiutil create -volname "Papyr" -srcfolder "$stage" -ov -format UDZO "$dmg" >/dev/null
-rm -rf "$stage"
+"$venv/bin/dmgbuild" -s "$here/tool/ci/dmg_settings.py" \
+  -D app="$app" -D background="$here/assets/dmg/background.tiff" \
+  "Papyr" "$dmg"
 
 if [ -n "$identity" ]; then
   codesign --force --timestamp --sign "$identity" "$dmg"

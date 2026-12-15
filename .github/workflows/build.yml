@@ -142,7 +142,7 @@ jobs:
             $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
             if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y; }
           } else { $iscc = (Get-Command iscc).Source }
-          & $iscc "/DAppVersion=${{ needs.version.outputs.name }}" "/DSourceDir=$PWD\build\windows\x64\runner\Release" "/O$PWD" windows/installer/papyr.iss
+          & $iscc "/DAppVersion=${{ needs.version.outputs.name }}" "/DAppNumericVersion=${{ needs.version.outputs.build_name }}" "/DSourceDir=$PWD\build\windows\x64\runner\Release" "/O$PWD" windows/installer/papyr.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v7
         with:

@@ -5,5 +5,5 @@ abstract final class AppConfig {
   /// The version shown in Settings. Release builds get it from the tag
   /// (`--dart-define=APP_VERSION=1.2.0-beta.1`, see .github/workflows/build.yml);
   /// keep the default in step with `version:` in pubspec.yaml.
-  static const version = String.fromEnvironment('APP_VERSION', defaultValue: '0.1.0');
+  static const version = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
 }

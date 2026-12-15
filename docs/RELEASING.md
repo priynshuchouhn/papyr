@@ -27,14 +27,15 @@ The build number is the workflow's run number, so every build counts up. A full 
 
 | Tag | What it is |
 |---|---|
+| `v1.0.0` | First stable release. |
 | `v0.1.0-beta.1` | First beta: macOS, iPad (sideload) and the first Windows build. |
 
 ## Checklist: the next proper release
 
-Do these in order for a real (non-beta) release, for example `0.1.0` after the betas.
+Do these in order for a real (non-beta) release, for example `1.0.0` after the betas.
 
-1. **Check the betas.** Install the latest beta's downloads on a Mac, an iPad and a Windows PC. Make sure each opens, makes a notebook, draws and exports a PDF. Fix anything found, then tag a new beta (`v0.1.0-beta.2`, …) and check again.
-2. **Set the version** in `pubspec.yaml` (`version: 0.1.0+1`) and in `lib/app/config/app_config.dart` (the `defaultValue`). Both are only used for local builds; release builds take the version from the tag, but keep them in step.
+1. **Check the betas.** Install the latest beta's downloads on a Mac, an iPad and a Windows PC. Make sure each opens, makes a notebook, draws and exports a PDF. Fix anything found, then tag a new beta (`v1.0.0-beta.2`, …) and check again.
+2. **Set the version** in `pubspec.yaml` (`version: 1.0.0+1`) and in `lib/app/config/app_config.dart` (the `defaultValue`). Both are only used for local builds; release builds take the version from the tag, but keep them in step.
 3. **Update the docs.**
    - In `docs/ROADMAP.md`, move finished items to *Done* and note new known limitations.
    - In this file, add the release to *Releases so far*.
@@ -64,7 +65,7 @@ Do these in order for a real (non-beta) release, for example `0.1.0` after the b
    ```
 
    ```bash
-   git commit -m "Release 0.1.0"
+   git commit -m "Release 1.0.0"
    ```
 
    ```bash
@@ -74,11 +75,11 @@ Do these in order for a real (non-beta) release, for example `0.1.0` after the b
 7. **Tag and push the tag.** Use no dash, so it is a full release. An annotated tag keeps the date and a message.
 
    ```bash
-   git tag -a v0.1.0 -m "Papyr 0.1.0"
+   git tag -a v1.0.0 -m "Papyr 1.0.0"
    ```
 
    ```bash
-   git push origin v0.1.0
+   git push origin v1.0.0
    ```
 
 8. **Watch the run** on the Actions tab. When it is green, open Releases. Edit the generated notes to say what is new, and check that five files are attached:
@@ -88,30 +89,30 @@ Do these in order for a real (non-beta) release, for example `0.1.0` after the b
    - `.ipa`
    - the source archives GitHub adds itself
 
-9. **If a job fails,** fix it on `main`, then move the tag to the fixed commit and push it again. Never re-use a tag after people have downloaded it; bump to `v0.1.1` instead.
+9. **If a job fails,** fix it on `main`, then move the tag to the fixed commit and push it again. Never re-use a tag after people have downloaded it; bump to `v1.0.1` instead.
 
    ```bash
-   git tag -d v0.1.0
+   git tag -d v1.0.0
    ```
 
    ```bash
-   git push origin :refs/tags/v0.1.0
+   git push origin :refs/tags/v1.0.0
    ```
 
    ```bash
-   git tag -a v0.1.0 -m "Papyr 0.1.0"
+   git tag -a v1.0.0 -m "Papyr 1.0.0"
    ```
 
    ```bash
-   git push origin v0.1.0
+   git push origin v1.0.0
    ```
 
    Also delete the failed draft or release on the Releases page, if one was made.
 
-**Version numbers.** After 0.1.0:
-- fixes only: `0.1.1`
-- new features: `0.2.0`
-- betas of the next one: `v0.2.0-beta.1`
+**Version numbers.** After 1.0.0:
+- fixes only: `1.0.1`
+- new features: `1.1.0`
+- betas of the next one: `v1.1.0-beta.1`
 
 ## Signing (optional)
 
@@ -151,10 +152,10 @@ These need a paid Apple Developer account.
 
 ## Installing
 
-**Mac.** Open the .dmg and drag Papyr into Applications. Needs macOS 12 or later.
+**Mac.** Open the .dmg: a window shows Papyr, an arrow and the Applications folder; drag Papyr onto Applications. Needs macOS 12 or later.
 
 **Windows.**
-- **Installer:** run `…-Windows-setup.exe`. It installs for the current user and needs no administrator rights. It adds Papyr to the Start menu and can add a desktop icon.
+- **Installer:** run `…-Windows-setup.exe`. It installs for the current user and needs no administrator rights. To install for everyone on the PC, run it with `/ALLUSERS` from an administrator prompt. It adds Papyr to the Start menu and can add a desktop icon.
 - **Portable:** unzip `…-portable.zip` anywhere and run `papyr.exe`.
 - **Warning on first run:** the files aren't code-signed, so Windows SmartScreen may say "Windows protected your PC". Choose *More info › Run anyway*.
 - **First Windows build:** Windows support is untested; the first CI run is its first build (see ROADMAP).
@@ -174,5 +175,6 @@ The app is iPad-only (iPadOS 15 or later). It won't install on an iPhone.
 
 - **Flutter version:** the workflow pins it in `env.FLUTTER_VERSION`. Raise it together with your local Flutter.
 - **Xcode version:** the jobs use the runner's newest stable Xcode.
-- **Windows installer:** `windows/installer/papyr.iss` (Inno Setup). Its `AppId` must never change, or upgrades install beside the old version instead of replacing it.
+- **Windows installer:** `windows/installer/papyr.iss` (Inno Setup): a Welcome page with the Papyr panel, the folder, the desktop-icon choice, then a Finished page that can open Papyr. The panel and header images (`wizard-*.bmp`, one per display scale) come from `tool/generate_installer_images.py`; run it from the repository root after changing the icon. Its `AppId` must never change, or upgrades install beside the old version instead of replacing it.
 - **Signing scripts:** in `tool/ci/`.
+- **Mac installer window:** `tool/ci/dmg_settings.py` (dmgbuild: window size, icon positions) and the background from `tool/generate_dmg_background.py`. Keep the icon positions in both files the same. Try it locally with `tool/ci/macos_package.sh build/macos/Build/Products/Release/Papyr.app test.dmg` after a release build.

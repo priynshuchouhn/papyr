@@ -73,7 +73,7 @@ If CocoaPods prints a locale warning, run `export LANG=en_US.UTF-8` first.
 
 Ready-to-install builds (Mac .dmg, Windows installer, iPad .ipa) come from the GitHub Actions workflow in `.github/workflows/build.yml`; see [docs/RELEASING.md](docs/RELEASING.md) for running it, optional signing and installing.
 
-The app icon (macOS, iPad and Windows sizes) is drawn by `tool/generate_app_icons.py` (needs Pillow); run `python3 tool/generate_app_icons.py` from the repository root after changing it. The 1024 px masters are in `assets/icon/`.
+The app icon (macOS, iPad and Windows sizes) is drawn by `tool/generate_app_icons.py` (needs Pillow); run `python3 tool/generate_app_icons.py` from the repository root after changing it. The 1024 px masters are in `assets/icon/`. The Mac installer window's background is drawn by `tool/generate_dmg_background.py` into `assets/dmg/` (run it on a Mac after changing it).
 
 The `build_runner` step regenerates `lib/core/database/app_database.g.dart`; run it again after changing a table.
 
