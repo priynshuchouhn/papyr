@@ -16,6 +16,7 @@ class AppPreferences {
     this.savedPageSizes = const [],
     this.stylusOnlyDrawing = false,
     this.searchHandwriting = true,
+    this.checkForUpdates = true,
   });
 
   final ThemeMode themeMode;
@@ -46,6 +47,9 @@ class AppPreferences {
   /// Recognise handwriting on this Mac so search can find it.
   final bool searchHandwriting;
 
+  /// Ask GitHub once a day whether a newer version exists.
+  final bool checkForUpdates;
+
   AppPreferences copyWith({
     ThemeMode? themeMode,
     PaperStyle? defaultPaper,
@@ -53,6 +57,7 @@ class AppPreferences {
     List<PageSizeOption>? savedPageSizes,
     bool? stylusOnlyDrawing,
     bool? searchHandwriting,
+    bool? checkForUpdates,
   }) => AppPreferences(
     themeMode: themeMode ?? this.themeMode,
     defaultPaper: defaultPaper ?? this.defaultPaper,
@@ -60,6 +65,7 @@ class AppPreferences {
     savedPageSizes: savedPageSizes ?? this.savedPageSizes,
     stylusOnlyDrawing: stylusOnlyDrawing ?? this.stylusOnlyDrawing,
     searchHandwriting: searchHandwriting ?? this.searchHandwriting,
+    checkForUpdates: checkForUpdates ?? this.checkForUpdates,
   );
 }
 
@@ -82,6 +88,7 @@ class SettingsRepository {
       // On iPad the Pencil draws and fingers scroll, unless changed.
       stylusOnlyDrawing: map['stylusOnlyDrawing'] == null ? Platform.isIOS : map['stylusOnlyDrawing'] == 'true',
       searchHandwriting: map['searchHandwriting'] != 'false',
+      checkForUpdates: map['checkForUpdates'] != 'false',
     );
   }
 
@@ -93,6 +100,7 @@ class SettingsRepository {
       'savedPageSizes': jsonEncode([for (final o in prefs.savedPageSizes) o.toJson()]),
       'stylusOnlyDrawing': '${prefs.stylusOnlyDrawing}',
       'searchHandwriting': '${prefs.searchHandwriting}',
+      'checkForUpdates': '${prefs.checkForUpdates}',
     };
     await _db.batch((b) {
       for (final e in entries.entries) {

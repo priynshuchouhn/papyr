@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../tabs/document_tabs_bar.dart';
 import '../../../app/providers.dart';
+import '../../../app/theme/tokens.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/models/document_kind.dart';
 import '../../../core/models/library_models.dart';
@@ -72,35 +74,43 @@ class LibraryFlows {
   }
 
   /// PDFs, pictures (together as one notebook) and Markdown or text
-  /// files (each a note).
+  /// files (each a note). Any number of files can be chosen at once.
   Future<void> importFiles({String? folderId}) async {
     final paths = await ref
         .read(filePickerProvider)
-        .pickFiles(extensions: DocumentImporter.extensions, title: 'Import PDFs, Pictures or Text');
+        .pickFiles(extensions: DocumentImporter.extensions, title: 'Import Files (choose one or more)');
     if (paths.isEmpty || !context.mounted) return;
     await importPaths(paths, folderId: folderId);
   }
 
   Future<void> importPaths(List<String> paths, {String? folderId}) async {
-    final byKind = <ImportKind, List<String>>{};
+    final pdfs = <String>[], images = <String>[], texts = <String>[];
     for (final path in paths) {
-      final kind = DocumentImporter.kindOf(path);
-      if (kind != null) (byKind[kind] ??= []).add(path);
+      switch (DocumentImporter.kindOf(path)) {
+        case ImportKind.pdf:
+          pdfs.add(path);
+        case ImportKind.image:
+          images.add(path);
+        case ImportKind.text:
+          texts.add(path);
+        case null:
+      }
     }
-    if (byKind.isEmpty) {
+    // Each PDF and text file is a document; the pictures share one notebook.
+    final total = pdfs.length + texts.length + (images.isEmpty ? 0 : 1);
+    if (total == 0) {
       showMessage(context, 'Papyr imports PDFs, pictures, and Markdown or text files.');
       return;
     }
-    final pdfs = byKind[ImportKind.pdf] ?? const <String>[];
-    final images = byKind[ImportKind.image] ?? const <String>[];
-    final texts = byKind[ImportKind.text] ?? const <String>[];
-    if (images.isEmpty && texts.isEmpty) return importPdfPaths(pdfs, folderId: folderId);
 
     final importer = ref.read(documentImporterProvider);
     final service = ref.read(pdfImportServiceProvider);
     final imported = <(String, DocumentKind)>[];
     final failures = <String>[];
-    Future<void> attempt(Future<(String, DocumentKind)> Function() run) async {
+    final status = ValueNotifier('Importing…');
+    Future<void> attempt(String name, Future<(String, DocumentKind)> Function() run) async {
+      final n = imported.length + failures.length + 1;
+      status.value = total == 1 ? 'Importing “$name”…' : 'Importing $n of $total: “$name”…';
       try {
         imported.add(await run());
       } on AppException catch (e) {
@@ -108,12 +118,16 @@ class LibraryFlows {
       }
     }
 
-    await runWithProgress(context, 'Importing…', () async {
+    await runWithProgress(context, status.value, status: status, () async {
       for (final path in pdfs) {
-        await attempt(() async => (await service.importPdf(File(path), folderId: folderId), DocumentKind.pdf));
+        await attempt(
+          p.basename(path),
+          () async => (await service.importPdf(File(path), folderId: folderId), DocumentKind.pdf),
+        );
       }
       if (images.isNotEmpty) {
         await attempt(
+          images.length == 1 ? p.basename(images.single) : '${images.length} pictures',
           () async => (
             await importer.importImages([for (final i in images) File(i)], folderId: folderId),
             DocumentKind.notebook,
@@ -121,39 +135,24 @@ class LibraryFlows {
         );
       }
       for (final path in texts) {
-        await attempt(() async => (await importer.importText(File(path), folderId: folderId), DocumentKind.note));
+        await attempt(
+          p.basename(path),
+          () async => (await importer.importText(File(path), folderId: folderId), DocumentKind.note),
+        );
       }
     });
+    status.dispose();
     if (!context.mounted) return;
-    if (failures.isNotEmpty) {
-      showMessage(context, failures.length == 1 ? failures.single : '${failures.length} files could not be imported.');
-    }
-    if (imported.length == 1 && failures.isEmpty) {
+    if (failures.length == 1 && imported.isEmpty) {
+      showMessage(context, failures.single);
+    } else if (failures.isNotEmpty) {
+      await showImportReport(context, imported: imported.length, failures: failures);
+    } else if (imported.length == 1) {
       final (id, kind) = imported.single;
       openDocument(context, id, kind);
-    } else if (imported.length > 1) {
+    } else {
       showMessage(context, 'Imported ${imported.length} documents.');
     }
-  }
-
-  Future<void> importPdfPaths(List<String> paths, {String? folderId}) async {
-    final service = ref.read(pdfImportServiceProvider);
-    final imported = <String>[];
-    final failures = <String>[];
-    await runWithProgress(context, paths.length == 1 ? 'Importing PDF…' : 'Importing ${paths.length} PDFs…', () async {
-      for (final path in paths) {
-        try {
-          imported.add(await service.importPdf(File(path), folderId: folderId));
-        } on AppException catch (e) {
-          failures.add(e.message);
-        }
-      }
-    });
-    if (!context.mounted) return;
-    if (failures.isNotEmpty) {
-      showMessage(context, failures.length == 1 ? failures.single : '${failures.length} files could not be imported.');
-    }
-    if (imported.length == 1 && failures.isEmpty) openDocument(context, imported.single, DocumentKind.pdf);
   }
 
   Future<void> rename(LibraryDocument doc) async {
@@ -268,4 +267,38 @@ class LibraryFlows {
       if (context.mounted) showError(context, e, st);
     }
   }
+}
+
+/// Says which files of a larger import did not make it, and why.
+Future<void> showImportReport(BuildContext context, {required int imported, required List<String> failures}) {
+  final c = context.colors;
+  return showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(
+        imported == 0
+            ? 'Nothing was imported'
+            : 'Imported $imported ${imported == 1 ? 'document' : 'documents'}, ${failures.length} left out',
+      ),
+      content: SizedBox(
+        width: 420,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 260),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final f in failures)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(f, style: context.text.bodySmall?.copyWith(color: c.textSecondary)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [FilledButton(autofocus: true, onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
+    ),
+  );
 }

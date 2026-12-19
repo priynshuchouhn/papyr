@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:logging/logging.dart';
 
@@ -10,11 +9,8 @@ import '../../../core/models/document_kind.dart';
 import '../../../core/models/document_manifest.dart';
 import '../../../core/models/page_spec.dart';
 import '../../../core/utils/ids.dart';
-import '../../drawing/model/page_item.dart';
-import '../../drawing/model/stroke.dart';
 import '../../export/pdf_page_appender.dart';
 import '../../library/data/library_repository.dart';
-import '../../pdf_viewer/pdf_page_renderer.dart';
 import '../../search/handwriting_index.dart';
 import 'thumbnail_renderer.dart';
 
@@ -179,25 +175,10 @@ class PageTransfer {
   }
 
   Future<void> _writeThumbnail(String docId) async {
-    PdfPageRenderer? pdf;
     try {
-      final manifest = await _store.readManifest(docId);
-      final spec = manifest.pages.first;
-      if (spec.isPdf) pdf = await PdfPageRenderer.open(_store.sourcePdf(docId));
-      final strokes = await _store.readPage(docId, spec.id, InkCodec.decode) ?? const <Stroke>[];
-      final items = await _store.readItems(docId, spec.id, ItemCodec.decode) ?? const <PageItem>[];
-      final png = await ThumbnailRenderer.renderPng(
-        spec,
-        strokes,
-        pdf: pdf,
-        items: items,
-        assetFile: (a) => _store.assetFile(docId, a),
-      );
-      if (png != null) await _store.writeThumbnail(docId, Uint8List.fromList(png));
+      await ThumbnailRenderer.writeFor(_store, docId);
     } catch (e, st) {
       _log.warning('Thumbnail failed for $docId', e, st);
-    } finally {
-      await pdf?.dispose();
     }
   }
 }

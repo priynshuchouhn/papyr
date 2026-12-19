@@ -34,27 +34,16 @@ class ToolStyle {
   final StrokeCap cap;
 
   static ToolStyle of(Stroke s) {
-    if (s.isShape) {
-      return s.tool == StrokeTool.highlighter
-          ? const ToolStyle(
-              mode: StrokeRenderMode.centerline,
-              thinning: 0,
-              opacity: 0.32,
-              cap: StrokeCap.butt,
-              straight: true,
-            )
-          : const ToolStyle(mode: StrokeRenderMode.centerline, thinning: 0, opacity: 1, straight: true);
-    }
-    return switch (s.tool) {
-      StrokeTool.pen => const ToolStyle(mode: StrokeRenderMode.outline, thinning: 0.55, opacity: 1),
-      StrokeTool.pencil => const ToolStyle(mode: StrokeRenderMode.outline, thinning: 0.3, opacity: 0.78),
-      StrokeTool.highlighter => const ToolStyle(
-        mode: StrokeRenderMode.centerline,
-        thinning: 0,
-        opacity: 0.32,
-        cap: StrokeCap.butt,
-      ),
-    };
+    final highlighter = s.tool == StrokeTool.highlighter;
+    final normal = s.isShape && !highlighter ? 1.0 : InkOpacity.normal(s.tool);
+    final outline = !s.isShape && !highlighter;
+    return ToolStyle(
+      mode: outline ? StrokeRenderMode.outline : StrokeRenderMode.centerline,
+      thinning: !outline ? 0 : (s.tool == StrokeTool.pen ? 0.55 : 0.3),
+      opacity: InkOpacity.of(s.color, normal),
+      cap: highlighter ? StrokeCap.butt : StrokeCap.round,
+      straight: s.isShape,
+    );
   }
 }
 

@@ -8,6 +8,9 @@ abstract interface class ViewportDelegate {
   void applyZoom(double zoom, {Offset? focal});
   void showPage(int index);
   double fitWidthZoom();
+
+  /// Where [rect] (in page points) is in the editor's viewport.
+  Rect? viewRectOf(int pageIndex, Rect rect);
 }
 
 /// View state of the editor (zoom, visible page) shared between the toolbar,
@@ -23,6 +26,21 @@ class ViewportController extends ChangeNotifier {
 
   double get zoom => _zoom;
   int get currentPage => _currentPage;
+
+  final _moves = ValueNotifier(0);
+
+  /// Notified whenever pages move on screen: scrolling, zooming, layout.
+  Listenable get moves => _moves;
+
+  void reportMove() => _moves.value++;
+
+  Rect? viewRectOf(int pageIndex, Rect rect) => delegate?.viewRectOf(pageIndex, rect);
+
+  @override
+  void dispose() {
+    _moves.dispose();
+    super.dispose();
+  }
 
   static double clampZoom(double z) => z.clamp(minZoom, maxZoom);
 

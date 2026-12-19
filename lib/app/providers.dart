@@ -20,6 +20,7 @@ import '../core/services/save_coordinator.dart';
 import '../core/services/window_service.dart';
 import '../features/drawing/tools/tool_settings.dart';
 import '../features/editor/application/ink_clip.dart';
+import '../features/library/data/preview_service.dart';
 import '../features/library/data/document_importer.dart';
 import '../features/library/data/library_repository.dart';
 import '../features/library/data/library_scanner.dart';
@@ -29,6 +30,8 @@ import '../features/search/handwriting_index.dart';
 import '../features/versions/version_service.dart';
 import '../features/search/search_repository.dart';
 import '../features/settings/settings_repository.dart';
+import '../features/updates/update_checker.dart';
+import '../features/updates/update_controller.dart';
 import '../features/tabs/open_tabs.dart';
 import '../core/models/library_models.dart';
 
@@ -38,6 +41,7 @@ final databaseProvider = Provider<AppDatabase>((ref) => throw UnimplementedError
 final initialPreferencesProvider = Provider<AppPreferences>((ref) => const AppPreferences());
 
 final documentStoreProvider = Provider((ref) => DocumentStore(ref.watch(appPathsProvider)));
+final previewServiceProvider = Provider((ref) => PreviewService(ref.watch(documentStoreProvider)));
 final searchRepositoryProvider = Provider((ref) => SearchRepository(ref.watch(databaseProvider)));
 final settingsRepositoryProvider = Provider((ref) => SettingsRepository(ref.watch(databaseProvider)));
 final libraryRepositoryProvider = Provider(
@@ -235,3 +239,15 @@ final librarySyncProvider = Provider((ref) {
 
 /// Apple Pencil double-taps, with the action set in iPad Settings.
 final pencilTapsProvider = Provider<Stream<String>>((ref) => PencilEvents.instance.taps);
+
+/// How the update check reaches GitHub; replaced in tests.
+final updateFetchProvider = Provider<UpdateFetch>((ref) => UpdateChecker.fetchFromGitHub);
+
+final updateControllerProvider = Provider((ref) {
+  final controller = UpdateController(
+    UpdateChecker(fetch: ref.watch(updateFetchProvider)),
+    ref.watch(settingsRepositoryProvider),
+  );
+  ref.onDispose(controller.dispose);
+  return controller;
+});

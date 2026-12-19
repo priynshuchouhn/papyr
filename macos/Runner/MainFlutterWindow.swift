@@ -91,6 +91,9 @@ class MainFlutterWindow: NSWindow {
         } catch {
           result(nil)
         }
+      case "reduceMotion":
+        // Flutter does not pass this accessibility setting on for macOS.
+        result(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
       case "pasteboardChangeCount":
         // Lets the app tell whether something else was copied since it
         // last wrote to the clipboard.

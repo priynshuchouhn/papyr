@@ -112,7 +112,7 @@ void main() {
 
     // Draw one pen stroke across the page with the mouse.
     final canvas = tester.getRect(find.byType(PageCanvas).first);
-    final gesture = await tester.startGesture(canvas.center, kind: PointerDeviceKind.mouse);
+    final gesture = await tester.startGesture((canvas.topCenter + const Offset(0, 200)), kind: PointerDeviceKind.mouse);
     for (var i = 1; i <= 12; i++) {
       await gesture.moveBy(const Offset(8, 3));
       await tester.pump(const Duration(milliseconds: 8));
@@ -145,12 +145,14 @@ void main() {
 
     await tester.tap(find.byTooltip('Laser Pointer  (K)'));
     await tester.pump();
+    await tester.tap(find.byTooltip('Laser Pointer  (K)'));
+    await tester.pump();
     expect(find.text('Fades away, never saved'), findsOneWidget);
 
     final page = tester.widget<PageCanvas>(find.byType(PageCanvas).first);
     final laser = page.session.drawing.laser;
     final canvas = tester.getRect(find.byType(PageCanvas).first);
-    final gesture = await tester.startGesture(canvas.center, kind: PointerDeviceKind.mouse);
+    final gesture = await tester.startGesture((canvas.topCenter + const Offset(0, 200)), kind: PointerDeviceKind.mouse);
     for (var i = 1; i <= 12; i++) {
       await gesture.moveBy(const Offset(8, 3));
       await tester.pump(const Duration(milliseconds: 8));
@@ -298,6 +300,8 @@ void main() {
     final session = tester.widget<PageCanvas>(find.byType(PageCanvas).first).session;
     final drawing = session.drawing;
 
+    await tester.tap(find.byTooltip('More tools'));
+    await settle(tester);
     await tester.tap(find.byTooltip('Text  (T)'));
     await tester.pump();
     final canvas = tester.getRect(find.byType(PageCanvas).first);
@@ -365,6 +369,8 @@ void main() {
     final picture = img.encodePng(img.Image(width: 120, height: 60));
 
     // Focus the page (select tool, click on empty paper), then hover.
+    await tester.tap(find.byTooltip('More tools'));
+    await settle(tester);
     await tester.tap(find.byTooltip('Select  (S)'));
     await tester.pump();
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -639,9 +645,9 @@ void main() {
     expect(tools.config(StrokeTool.pen).color, 0xFF0F9D8A);
     expect(tools.customColors, [0xFF0F9D8A]);
 
-    await tester.tap(find.byTooltip('Saved pens'));
+    await tester.tap(find.byTooltip('Pen  (P)'));
     await settle(tester);
-    await tester.tap(find.text('Save Current Pen'));
+    await tester.tap(find.byTooltip('Save Current Pen'));
     await settle(tester);
     expect(tools.presets.single.color, 0xFF0F9D8A);
     expect(find.byTooltip('Pen, 2.2 pt  (1)'), findsOneWidget);
@@ -650,7 +656,7 @@ void main() {
     await tester.tap(find.byTooltip('Highlighter  (H)'));
     await tester.pump();
     final canvas = tester.getRect(find.byType(PageCanvas).first);
-    await tester.tapAt(canvas.center);
+    await tester.tapAt((canvas.topCenter + const Offset(0, 200)));
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
     await tester.pump();

@@ -24,6 +24,7 @@ enum AppCommand {
   createBackup,
   restoreBackup,
   settings,
+  checkForUpdates,
   // Edit
   undo,
   redo,

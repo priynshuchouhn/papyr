@@ -108,8 +108,9 @@ abstract final class HelpTopics {
   static const all = <HelpTopic>[
     HelpTopic('start', 'Getting started', Icons.auto_stories_outlined, [
       HelpText(
-        'Papyr keeps notebooks, notes and PDFs on this device, or in a synced folder you choose. Papyr sends nothing '
-        'anywhere, and there is no account.',
+        'Papyr keeps notebooks, notes and PDFs on this device, or in a synced folder you choose. Papyr sends your notes '
+        'nowhere, and there is no account. The only thing it asks the internet is whether a newer version exists '
+        '(Settings › Updates; you can turn that off).',
       ),
       HelpText('Make something', heading: true),
       HelpList([
@@ -127,10 +128,17 @@ abstract final class HelpTopics {
     ]),
     HelpTopic('writing', 'Writing and drawing', Icons.edit_outlined, [
       HelpText('Pick a tool from the floating bar, or press its letter while the page has focus.'),
+      HelpText('The toolbar', heading: true),
+      HelpList([
+        'Click the tool in use again for its thickness, opacity and saved pens (or the eraser’s size and mode).',
+        '“…” holds Select, Shapes and Text, and where the bar sits.',
+        'Drag the bar to any edge of the window. Drag it into a corner, or press the arrow at its end, to shrink it to a small button showing the tool in use; click the button to open it again.',
+        'The bar fades away while you write and returns a moment after you stop, so it is never in the way of the page or of a screen recording. Turn “Hide while writing” off under “…” to keep it in view.',
+      ]),
       HelpList([
         'Pen, pencil and highlighter respond to stylus pressure; with a mouse or trackpad, speed stands in for it.',
         'Highlighter strokes over PDF text snap to the lines of text.',
-        'Eraser removes whole strokes, or just the part you touch (switch in its options).',
+        'Eraser removes whole strokes, or just the part you touch (click the eraser again to switch).',
         'Hold the pen still at the end of a stroke to turn it into a straight line, rectangle, triangle, circle or ellipse.',
         'Shapes tool: drag out lines, arrows, rectangles and ellipses; ⇧ keeps them straight or even.',
         'Ruler (U): lines drawn near its edge follow it. Drag the middle to move it, the ends to turn it.',
@@ -145,7 +153,7 @@ abstract final class HelpTopics {
     HelpTopic('selecting', 'Selecting and editing', Icons.highlight_alt, [
       HelpList([
         'Select (S) clicks or drags a box; Lasso (L) draws around ink, images and text.',
-        'Drag a selection to move it, its handles to resize. Recolour, duplicate or delete it from the bar.',
+        'Drag a selection to move it, its handles to resize. Recolour, duplicate or delete it from the small bar that appears beside it.',
         'Copy, cut and paste work between pages and notebooks; other apps receive a picture.',
         'Paste or drop pictures straight onto a page. Pasted text becomes a text box.',
         'Undo and redo (⌘Z, ⇧⌘Z) cover every change on the page.',
@@ -158,7 +166,7 @@ abstract final class HelpTopics {
       ]),
       HelpText('Pictures', heading: true),
       HelpList([
-        'Crop, rotate, and lock or unlock proportions from the bar when a picture is selected.',
+        'Crop, rotate, and lock or unlock proportions from the bar beside a selected picture.',
         'The whole picture is kept, so a crop can be undone or widened later.',
       ]),
     ]),

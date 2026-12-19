@@ -5,6 +5,33 @@ import 'package:flutter/foundation.dart';
 /// Ink tools that produce strokes.
 enum StrokeTool { pen, pencil, highlighter }
 
+/// How see-through ink is, kept in the alpha byte of a stroke's colour.
+///
+/// Colours have always been stored opaque (alpha 255), with each tool's own
+/// opacity applied when painting, so 255 (and 0) mean "as the tool usually
+/// is". Any other alpha is an opacity the user chose, out of 254.
+abstract final class InkOpacity {
+  /// What [tool] looks like when the user has not chosen an opacity.
+  static double normal(StrokeTool tool) => switch (tool) {
+    StrokeTool.pen => 1,
+    StrokeTool.pencil => 0.78,
+    StrokeTool.highlighter => 0.32,
+  };
+
+  /// The opacity in [color], or [normal] if none was chosen.
+  static double of(int color, double normal) {
+    final a = (color >> 24) & 0xFF;
+    return a == 0 || a == 255 ? normal : a / 254;
+  }
+
+  /// [color] with a chosen opacity, or null for the tool's usual one.
+  static int withOpacity(int color, double? opacity) =>
+      (color & 0xFFFFFF) | ((opacity == null ? 255 : (opacity * 254).round().clamp(1, 254)) << 24);
+
+  /// [color] with the opacity [from] has.
+  static int keeping(int color, int from) => (color & 0xFFFFFF) | (from & 0xFF000000);
+}
+
 /// An immutable vector stroke in page coordinates (points, 1/72 in).
 ///
 /// Points are stored flat as `x, y, pressure` triplets in a [Float32List] to
@@ -24,7 +51,7 @@ class Stroke {
   final String id;
   final StrokeTool tool;
 
-  /// ARGB32 colour.
+  /// ARGB32 colour. The alpha byte is read through [InkOpacity].
   final int color;
 
   /// Nominal width in points (at pressure 0.5).

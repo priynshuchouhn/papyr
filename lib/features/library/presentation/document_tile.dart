@@ -7,6 +7,7 @@ import '../../../core/models/document_kind.dart';
 import '../../../core/models/library_models.dart';
 import '../../../core/utils/formatting.dart';
 import '../../../shared/widgets/context_menu.dart';
+import '../../drawing/render/paper_painter.dart';
 import '../../export/export_flows.dart';
 import 'library_flows.dart';
 import 'sidebar.dart';
@@ -297,50 +298,73 @@ class _FavoriteBadge extends ConsumerWidget {
   }
 }
 
-/// Thumbnail of a notebook/PDF, or a text excerpt of a typed note.
-class DocumentPreview extends ConsumerWidget {
+/// Preview of a document: its first page for a notebook or PDF, the
+/// opening lines for a typed note.
+class DocumentPreview extends ConsumerStatefulWidget {
   const DocumentPreview({super.key, required this.doc, this.compact = false});
   final LibraryDocument doc;
   final bool compact;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DocumentPreview> createState() => _DocumentPreviewState();
+}
+
+class _DocumentPreviewState extends ConsumerState<DocumentPreview> {
+  /// Bumped when a missing preview has been made, to load the new file.
+  int _made = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ensure();
+  }
+
+  @override
+  void didUpdateWidget(DocumentPreview old) {
+    super.didUpdateWidget(old);
+    if (old.doc.id != widget.doc.id) _ensure();
+  }
+
+  Future<void> _ensure() async {
+    final doc = widget.doc;
+    if (doc.kind == DocumentKind.note) return;
+    if (await ref.read(documentStoreProvider).thumbnailFile(doc.id).exists()) return;
+    if (!mounted) return;
+    final made = await ref.read(previewServiceProvider).ensure(doc.id);
+    if (made && mounted && widget.doc.id == doc.id) setState(() => _made++);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = context.colors;
+    final doc = widget.doc;
+    final compact = widget.compact;
     if (doc.kind == DocumentKind.note) {
       return Container(
         color: c.surface,
-        padding: EdgeInsets.all(compact ? 4 : 14),
+        padding: EdgeInsets.all(compact ? 3 : 14),
         alignment: Alignment.topLeft,
-        child: compact
-            ? Icon(Icons.notes, size: 16, color: c.textTertiary)
-            : Text(
-                doc.excerpt.isEmpty ? 'Empty note' : doc.excerpt,
-                overflow: TextOverflow.fade,
-                style: context.text.bodySmall?.copyWith(
-                  fontSize: 10.5,
-                  height: 1.45,
-                  color: doc.excerpt.isEmpty ? c.textTertiary : c.textSecondary,
-                ),
-              ),
+        child: Text(
+          doc.excerpt.isEmpty ? (compact ? '' : 'Empty note') : doc.excerpt,
+          overflow: TextOverflow.fade,
+          style: context.text.bodySmall?.copyWith(
+            fontSize: compact ? 3.5 : 10.5,
+            height: 1.45,
+            color: doc.excerpt.isEmpty ? c.textTertiary : c.textSecondary,
+          ),
+        ),
       );
     }
     final file = ref.watch(documentStoreProvider).thumbnailFile(doc.id);
     return Image.file(
       file,
-      key: ValueKey('${doc.id}-${doc.updatedAt.millisecondsSinceEpoch}'),
+      key: ValueKey('${doc.id}-${doc.updatedAt.millisecondsSinceEpoch}-$_made'),
       fit: BoxFit.cover,
       alignment: Alignment.topCenter,
       gaplessPlayback: true,
       filterQuality: FilterQuality.medium,
-      errorBuilder: (context, _, _) => Container(
-        color: const Color(0xFFFFFEFB),
-        alignment: Alignment.center,
-        child: Icon(
-          doc.kind == DocumentKind.pdf ? Icons.picture_as_pdf_outlined : Icons.gesture,
-          size: compact ? 14 : 28,
-          color: const Color(0xFFC9C4BB),
-        ),
-      ),
+      // Shown only for the moment it takes to draw a missing preview.
+      errorBuilder: (context, _, _) => const ColoredBox(color: PaperColors.paper),
     );
   }
 }

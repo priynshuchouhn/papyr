@@ -22,9 +22,12 @@ class NativeFilePickerService implements FilePickerService {
 
   @override
   Future<List<String>> pickFiles({required List<String> extensions, String? title, bool multiple = true}) async {
+    if (!multiple) {
+      final file = await FilePicker.pickFile(dialogTitle: title, type: FileType.custom, allowedExtensions: extensions);
+      return [?file?.path];
+    }
     final files = await FilePicker.pickFiles(dialogTitle: title, type: FileType.custom, allowedExtensions: extensions);
-    final paths = [for (final f in files) ?f.path];
-    return multiple ? paths : paths.take(1).toList();
+    return [for (final f in files) ?f.path];
   }
 
   @override

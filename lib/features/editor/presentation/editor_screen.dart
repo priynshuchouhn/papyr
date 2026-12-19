@@ -36,7 +36,9 @@ import 'page_navigator.dart';
 import 'page_transfer_dialog.dart';
 import '../../tabs/document_tabs_bar.dart';
 import '../../tabs/open_tabs.dart';
-import 'tool_palette.dart';
+import 'toolbar/editor_toolbar.dart';
+import 'toolbar/selection_bar.dart';
+import 'toolbar/toolbar_layout.dart';
 import '../../versions/version_history_dialog.dart';
 import '../../../core/models/document_kind.dart';
 
@@ -635,55 +637,65 @@ class _NotebookEditorScreenState extends ConsumerState<NotebookEditorScreen> {
                                 : const SizedBox(height: double.infinity),
                           ),
                           Expanded(
-                            child: Stack(
-                              children: [
-                                Positioned.fill(
-                                  child: Focus(
-                                    focusNode: _canvasFocus,
-                                    onKeyEvent: _onCanvasKey,
-                                    child: EditorViewport(
-                                      session: _session,
-                                      controller: _viewport,
-                                      stylusOnly: stylusOnly,
-                                      canvasFocus: _canvasFocus,
+                            child: ToolbarLayoutBuilder(
+                              settings: _session.drawing.settings,
+                              builder: (context, toolbar) => Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: Focus(
+                                      focusNode: _canvasFocus,
+                                      onKeyEvent: _onCanvasKey,
+                                      child: EditorViewport(
+                                        session: _session,
+                                        controller: _viewport,
+                                        stylusOnly: stylusOnly,
+                                        canvasFocus: _canvasFocus,
+                                        inset: toolbar.pageInset,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                Positioned(
-                                  top: 14,
-                                  left: 12,
-                                  right: 12,
-                                  child: Center(
-                                    child: ToolPalette(
+                                  AnimatedPositioned(
+                                    duration: Motion.normal,
+                                    curve: Motion.curve,
+                                    left: 0,
+                                    right: 0,
+                                    bottom: toolbar.playerBottom,
+                                    child: Center(child: AudioPlayerBar(audio: _audio)),
+                                  ),
+                                  AnimatedPositioned(
+                                    duration: Motion.normal,
+                                    curve: Motion.curve,
+                                    right: toolbar.pageIndicator.right,
+                                    bottom: toolbar.pageIndicator.bottom,
+                                    child: _PageIndicator(
+                                      session: _session,
+                                      viewport: _viewport,
+                                      onInsertPage: _insertPage,
+                                    ),
+                                  ),
+                                  Positioned.fill(
+                                    child: SelectionBar(
                                       drawing: _session.drawing,
-                                      pageNumberOf: (id) {
-                                        final i = _session.indexOfPage(id);
-                                        return i < 0 ? null : i + 1;
-                                      },
+                                      viewport: _viewport,
+                                      pageIndexOf: _session.indexOfPage,
+                                      clearArea: toolbar.clearArea,
                                       onLink: _linkTextBox,
-                                      onToggleRuler: _toggleRuler,
                                       onRestoreProportions: _restoreProportions,
                                       onPlayAudio: _playFrom,
                                       onFollowLink: (id) => _viewport.goToPage(_session.indexOfPage(id)),
                                     ),
                                   ),
-                                ),
-                                Positioned(
-                                  left: 0,
-                                  right: 0,
-                                  bottom: 18,
-                                  child: Center(child: AudioPlayerBar(audio: _audio)),
-                                ),
-                                Positioned(
-                                  right: 18,
-                                  bottom: 18,
-                                  child: _PageIndicator(
-                                    session: _session,
-                                    viewport: _viewport,
-                                    onInsertPage: _insertPage,
+                                  Positioned.fill(
+                                    child: EditorToolbar(
+                                      drawing: _session.drawing,
+                                      layout: toolbar,
+                                      onToggleRuler: _toggleRuler,
+                                      onInsertPage: _insertPage,
+                                      reduceMotion: ref.read(windowServiceProvider).reduceMotion,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ],

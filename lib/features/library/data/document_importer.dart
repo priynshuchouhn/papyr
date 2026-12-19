@@ -62,6 +62,7 @@ class DocumentImporter {
     );
     final id = await library.createNote(title: title, folderId: folderId);
     await store.writeNote(id, body);
+    await library.recordSave(id, excerpt: MarkdownSyntax.excerpt(body));
     final manifest = await store.readManifest(id);
     await search.indexDocument(id, title: manifest.title, body: MarkdownSyntax.toPlainText(body));
     return id;

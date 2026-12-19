@@ -11,6 +11,8 @@ import '../../shared/widgets/window_drag_area.dart';
 import '../export/export_flows.dart';
 import '../library/data/library_sync.dart';
 import '../library/presentation/library_location_flows.dart';
+import '../updates/update_controller.dart';
+import '../updates/update_dialog.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -25,6 +27,7 @@ class SettingsScreen extends ConsumerWidget {
     final export = ExportFlows(context, ref);
     final location = LibraryLocationFlows(context, ref);
     final sync = ref.watch(librarySyncProvider);
+    final updates = ref.watch(updateControllerProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -203,10 +206,47 @@ class SettingsScreen extends ConsumerWidget {
                             ),
                         ],
                       ),
+                      ListenableBuilder(
+                        listenable: updates,
+                        builder: (context, _) => _Section(
+                          title: 'Updates',
+                          children: [
+                            _Row(
+                              label: '${AppConfig.name} ${AppConfig.version}',
+                              description: switch (updates.status) {
+                                UpdateStatus.checking => 'Checking…',
+                                UpdateStatus.upToDate => 'This is the newest version.',
+                                UpdateStatus.available => 'Version ${updates.available!.version} is available.',
+                                UpdateStatus.failed => updates.error,
+                                UpdateStatus.idle => 'New versions are published on GitHub.',
+                              },
+                              child: updates.status == UpdateStatus.available
+                                  ? FilledButton(
+                                      onPressed: () => showUpdateDialog(context, ref, updates.available!),
+                                      child: const Text('Get Update…'),
+                                    )
+                                  : OutlinedButton(
+                                      onPressed: updates.status == UpdateStatus.checking ? null : updates.check,
+                                      child: const Text('Check for Updates'),
+                                    ),
+                            ),
+                            _Row(
+                              label: 'Check automatically',
+                              description:
+                                  'Once a day, Papyr asks GitHub whether a newer version exists. '
+                                  'Nothing about you or your notes is sent.',
+                              child: Switch(
+                                value: prefs.checkForUpdates,
+                                onChanged: (v) => notifier.update((p) => p.copyWith(checkForUpdates: v)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       Text(
                         paths.libraryIsElsewhere
-                            ? '${AppConfig.name} ${AppConfig.version} · Papyr sends nothing anywhere: '
+                            ? '${AppConfig.name} ${AppConfig.version} · Papyr sends your notes nowhere: '
                                   'your sync service copies the library folder between your devices.'
                             : '${AppConfig.name} ${AppConfig.version} · Everything is stored locally on this device.',
                         style: context.text.bodySmall?.copyWith(color: c.textTertiary),

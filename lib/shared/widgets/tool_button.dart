@@ -13,6 +13,7 @@ class ToolButton extends StatelessWidget {
     this.size = 32,
     this.iconSize = 18,
     this.color,
+    this.radius = Radii.sm,
   });
 
   final IconData icon;
@@ -22,6 +23,7 @@ class ToolButton extends StatelessWidget {
   final double size;
   final double iconSize;
   final Color? color;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -37,9 +39,9 @@ class ToolButton extends StatelessWidget {
         label: tooltip,
         child: Material(
           color: selected ? c.accentSoft : Colors.transparent,
-          borderRadius: BorderRadius.circular(Radii.sm),
+          borderRadius: BorderRadius.circular(radius),
           child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.sm),
+            borderRadius: BorderRadius.circular(radius),
             onTap: onPressed,
             child: SizedBox.square(
               dimension: size,

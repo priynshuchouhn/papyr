@@ -171,7 +171,22 @@ class DrawingController extends ChangeNotifier {
   InkSelection? _selection;
   InkSelection? get selection => _selection;
 
-  _Gesture _gesture = _Gesture.none;
+  _Gesture _currentGesture = _Gesture.none;
+  _Gesture get _gesture => _currentGesture;
+  set _gesture(_Gesture value) {
+    _currentGesture = value;
+    _marking.value = switch (value) {
+      _Gesture.ink || _Gesture.shape || _Gesture.erase || _Gesture.laser => true,
+      _ => false,
+    };
+  }
+
+  final _marking = ValueNotifier(false);
+
+  /// True while the pen is down and writing, erasing or pointing, so the
+  /// toolbar can step out of the way.
+  ValueListenable<bool> get marking => _marking;
+
   final _smoother = InputSmoother();
   bool _usePressure = false;
   Offset? _gestureStart;
@@ -370,7 +385,7 @@ class DrawingController extends ChangeNotifier {
         _smoother.reset(pos, time);
         live
           ..strokeTool = strokeTool
-          ..color = config.color
+          ..color = config.ink
           ..width = config.width;
         live.buffer.add(pos.dx, pos.dy, _pressure(pos, time, pressure, pressureMin, pressureMax));
       case ToolKind.shape:
@@ -378,7 +393,7 @@ class DrawingController extends ChangeNotifier {
         _gesture = _Gesture.shape;
         final config = settings.config(StrokeTool.pen);
         live
-          ..color = config.color
+          ..color = config.ink
           ..width = config.width;
       case ToolKind.eraser:
         clearSelection();
@@ -982,7 +997,7 @@ class DrawingController extends ChangeNotifier {
     final ink = sel == null ? null : store.inkFor(sel.pageId);
     if (sel == null || ink == null) return;
     final removed = _removedWithIndex(ink, sel.ids);
-    final recolored = [for (final r in removed) r.stroke.copyWith(color: color)];
+    final recolored = [for (final r in removed) r.stroke.copyWith(color: InkOpacity.keeping(color, r.stroke.color))];
     final removedItems = _removedItemsWithIndex(ink, sel.itemIds).where((r) => r.item is TextItem).toList();
     final recoloredItems = [for (final r in removedItems) (r.item as TextItem).copyWith(color: color)];
     commit(
@@ -1445,6 +1460,7 @@ class DrawingController extends ChangeNotifier {
     history.dispose();
     live.dispose();
     laser.dispose();
+    _marking.dispose();
     super.dispose();
   }
 }

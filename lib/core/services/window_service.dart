@@ -21,6 +21,9 @@ abstract interface class WindowService {
 
   void startDrag();
   void toggleMaximize();
+
+  /// The system's Reduce Motion setting, where Flutter does not report it.
+  Future<bool> reduceMotion();
 }
 
 class MacWindowService implements WindowService {
@@ -42,6 +45,17 @@ class MacWindowService implements WindowService {
 
   @override
   void toggleMaximize() => _channel.invokeMethod<void>('zoom').ignore();
+
+  @override
+  Future<bool> reduceMotion() async {
+    try {
+      return await _channel.invokeMethod<bool>('reduceMotion') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
 }
 
 class NativeTitleBarWindowService implements WindowService {
@@ -61,6 +75,9 @@ class NativeTitleBarWindowService implements WindowService {
 
   @override
   void toggleMaximize() {}
+
+  @override
+  Future<bool> reduceMotion() async => false;
 }
 
 WindowService createWindowService() =>

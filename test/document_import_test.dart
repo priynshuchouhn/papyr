@@ -76,6 +76,8 @@ void main() {
     expect(manifest.title, 'Lab notes');
     expect(await store.readNote(id), 'Titration of **acetic** acid\n');
     expect(await search.bodyOf(id), contains('acetic'));
+    // The home screen shows the opening lines straight away.
+    expect((await repo.getDocument(id))!.excerpt, contains('Titration of acetic acid'));
 
     final txt = await file('Shopping.txt', 'eggs\nmilk'.codeUnits);
     final t = await store.readManifest(await importer.importText(txt));

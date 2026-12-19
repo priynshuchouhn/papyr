@@ -32,7 +32,9 @@ class LiveInkPainter extends CustomPainter {
     if (onThisPage) {
       final tool = live.strokeTool;
       if (tool != null && !live.buffer.isEmpty) {
-        final style = ToolStyle.of(Stroke(id: '', tool: tool, color: 0, width: 1, points: live.buffer.toFloat32List()));
+        final style = ToolStyle.of(
+          Stroke(id: '', tool: tool, color: live.color, width: 1, points: live.buffer.toFloat32List()),
+        );
         final path = StrokeOutliner.build(live.buffer.toFloat32List(), width: live.width, style: style);
         final paint = Paint()
           ..color = Color(live.color).withValues(alpha: style.opacity)
@@ -55,7 +57,8 @@ class LiveInkPainter extends CustomPainter {
         canvas.drawPath(
           StrokeOutliner.centerline(shape, straight: true),
           Paint()
-            ..color = Color(live.color).withValues(alpha: live.strokeTool == StrokeTool.highlighter ? 0.45 : 1)
+            ..color = Color(live.color)
+                .withValues(alpha: InkOpacity.of(live.color, live.strokeTool == StrokeTool.highlighter ? 0.45 : 1))
             ..style = PaintingStyle.stroke
             ..strokeWidth = live.width
             ..strokeCap = StrokeCap.round

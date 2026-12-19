@@ -18,7 +18,12 @@ class EditorViewport extends StatefulWidget {
     required this.controller,
     required this.stylusOnly,
     required this.canvasFocus,
+    this.inset = EdgeInsets.zero,
   });
+
+  /// Room kept clear for the toolbar: every part of a page can be scrolled
+  /// out from under it. [EdgeInsets.left] applies to both sides.
+  final EdgeInsets inset;
 
   final NotebookSession session;
   final ViewportController controller;
@@ -31,8 +36,8 @@ class EditorViewport extends StatefulWidget {
 
 class _EditorViewportState extends State<EditorViewport> implements ViewportDelegate {
   static const _gap = 28.0;
-  static const _hPad = 48.0;
-  static const _topPad = 28.0;
+  double get _hPad => math.max(48, widget.inset.left);
+  double get _topPad => math.max(28, widget.inset.top);
 
   final _v = ScrollController();
   final _h = ScrollController();
@@ -46,6 +51,8 @@ class _EditorViewportState extends State<EditorViewport> implements ViewportDele
     super.initState();
     widget.controller.delegate = this;
     _v.addListener(_trackCurrentPage);
+    _v.addListener(widget.controller.reportMove);
+    _h.addListener(widget.controller.reportMove);
   }
 
   @override
@@ -55,6 +62,27 @@ class _EditorViewportState extends State<EditorViewport> implements ViewportDele
       old.controller.delegate = null;
       widget.controller.delegate = this;
     }
+    // The toolbar moved to or from the top: keep the page where it is,
+    // unless the top of the first page is showing.
+    final shift = _topPad - math.max(28, old.inset.top);
+    if (shift != 0 && _v.hasClients && _v.offset > 0) {
+      _v.position.correctPixels(math.max(0, _v.offset + shift));
+    }
+    if (old.inset != widget.inset) WidgetsBinding.instance.addPostFrameCallback((_) => _moved());
+  }
+
+  void _moved() {
+    if (mounted) widget.controller.reportMove();
+  }
+
+  @override
+  Rect? viewRectOf(int pageIndex, Rect rect) {
+    final zoom = _zoom;
+    if (zoom == null || pageIndex < 0 || pageIndex >= widget.session.pages.length || !_v.hasClients) return null;
+    final contentWidth = math.max(_viewport.width, _maxPageWidth * zoom + 2 * _hPad);
+    final x = (contentWidth - widget.session.pages[pageIndex].width * zoom) / 2 - (_h.hasClients ? _h.offset : 0);
+    final y = _topPad + _prefix[pageIndex] - _v.offset;
+    return Rect.fromLTRB(x + rect.left * zoom, y + rect.top * zoom, x + rect.right * zoom, y + rect.bottom * zoom);
   }
 
   @override
@@ -123,6 +151,7 @@ class _EditorViewportState extends State<EditorViewport> implements ViewportDele
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_h.hasClients) _h.jumpTo(newH.clamp(0.0, _h.position.maxScrollExtent));
       if (_v.hasClients) _v.jumpTo(newV.clamp(0.0, _v.position.maxScrollExtent));
+      _moved();
     });
     return true;
   }
@@ -206,6 +235,7 @@ class _EditorViewportState extends State<EditorViewport> implements ViewportDele
     final pages = session.pages;
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (_viewport != constraints.biggest) WidgetsBinding.instance.addPostFrameCallback((_) => _moved());
         _viewport = constraints.biggest;
         if (_zoom == null) {
           _zoom = math.min(fitWidthZoom(), 1.6);
@@ -245,7 +275,7 @@ class _EditorViewportState extends State<EditorViewport> implements ViewportDele
                     height: constraints.maxHeight,
                     child: ListView.builder(
                       controller: _v,
-                      padding: const EdgeInsets.only(top: _topPad, bottom: 120),
+                      padding: EdgeInsets.only(top: _topPad, bottom: 120),
                       itemCount: pages.length,
                       itemExtentBuilder: (i, _) => i < pages.length ? pages[i].height * zoom + _gap : null,
                       itemBuilder: (context, i) {

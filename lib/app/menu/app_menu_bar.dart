@@ -117,7 +117,12 @@ class _AppMenuBarState extends ConsumerState<AppMenuBar> {
         label: AppConfig.name,
         menus: [
           const PlatformMenuItemGroup(members: [PlatformProvidedMenuItem(type: PlatformProvidedMenuItemType.about)]),
-          PlatformMenuItemGroup(members: [item('Settings…', AppCommand.settings, cmd(LogicalKeyboardKey.comma))]),
+          PlatformMenuItemGroup(
+            members: [
+              item('Check for Updates…', AppCommand.checkForUpdates),
+              item('Settings…', AppCommand.settings, cmd(LogicalKeyboardKey.comma)),
+            ],
+          ),
           const PlatformMenuItemGroup(
             members: [PlatformProvidedMenuItem(type: PlatformProvidedMenuItemType.servicesSubmenu)],
           ),

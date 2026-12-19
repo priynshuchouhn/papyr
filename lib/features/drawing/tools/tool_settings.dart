@@ -3,6 +3,30 @@ import 'package:flutter/foundation.dart';
 import '../geometry/shape_builder.dart';
 import '../model/stroke.dart';
 
+/// The edge of the editor the toolbar sits on.
+enum ToolbarDock {
+  bottom('Bottom'),
+  left('Left'),
+  right('Right'),
+  top('Top');
+
+  const ToolbarDock(this.label);
+  final String label;
+
+  bool get isVertical => this == left || this == right;
+}
+
+/// The corner the toolbar shrinks into.
+enum ToolbarCorner {
+  topLeft,
+  topRight,
+  bottomLeft,
+  bottomRight;
+
+  bool get isLeft => this == topLeft || this == bottomLeft;
+  bool get isTop => this == topLeft || this == topRight;
+}
+
 enum ToolKind {
   pen('Pen', 'P'),
   pencil('Pencil', 'B'),
@@ -44,25 +68,34 @@ enum EraserMode {
   final String label;
 }
 
-/// Colour + width of one ink tool.
+/// Colour, width and opacity of one ink tool.
 @immutable
 class InkToolConfig {
-  const InkToolConfig({required this.color, required this.width});
+  const InkToolConfig({required this.color, required this.width, this.opacity});
   final int color;
   final double width;
 
-  InkToolConfig copyWith({int? color, double? width}) =>
-      InkToolConfig(color: color ?? this.color, width: width ?? this.width);
+  /// Null for the tool's usual opacity.
+  final double? opacity;
+
+  /// The colour strokes are stored with: [color] carrying [opacity].
+  int get ink => InkOpacity.withOpacity(color, opacity);
+
+  InkToolConfig copyWith({int? color, double? width, double? opacity}) =>
+      InkToolConfig(color: color ?? this.color, width: width ?? this.width, opacity: opacity ?? this.opacity);
 }
 
-/// A saved pen: tool, colour and width, picked with one click (or 1–9).
+/// A saved pen: tool, colour, width and opacity, picked with one click (or 1–9).
 @immutable
 class PenPreset {
-  const PenPreset({required this.tool, required this.color, required this.width});
+  const PenPreset({required this.tool, required this.color, required this.width, this.opacity});
 
   final StrokeTool tool;
   final int color;
   final double width;
+
+  /// Null for the tool's usual opacity.
+  final double? opacity;
 
   ToolKind get toolKind => switch (tool) {
     StrokeTool.pen => ToolKind.pen,
@@ -70,22 +103,31 @@ class PenPreset {
     StrokeTool.highlighter => ToolKind.highlighter,
   };
 
-  Map<String, Object?> toJson() => {'tool': tool.name, 'color': color, 'width': width};
+  Map<String, Object?> toJson() => {'tool': tool.name, 'color': color, 'width': width, 'opacity': ?opacity};
 
   static PenPreset? fromJson(Object? json) {
     if (json is! Map) return null;
     final tool = StrokeTool.values.where((t) => t.name == json['tool']).firstOrNull;
     final color = json['color'], width = json['width'];
     if (tool == null || color is! int || width is! num) return null;
-    return PenPreset(tool: tool, color: color, width: width.toDouble().clamp(0.5, 40));
+    return PenPreset(
+      tool: tool,
+      color: color,
+      width: width.toDouble().clamp(0.5, 40),
+      opacity: ToolSettings._opacity(json['opacity']),
+    );
   }
 
   @override
   bool operator ==(Object other) =>
-      other is PenPreset && other.tool == tool && other.color == color && other.width == width;
+      other is PenPreset &&
+      other.tool == tool &&
+      other.color == color &&
+      other.width == width &&
+      other.opacity == opacity;
 
   @override
-  int get hashCode => Object.hash(tool, color, width);
+  int get hashCode => Object.hash(tool, color, width, opacity);
 }
 
 /// Current tool and per-tool configuration. Independent of any document.
@@ -99,7 +141,42 @@ class ToolSettings extends ChangeNotifier {
   EraserMode _eraserMode = EraserMode.precise;
   double _eraserRadius = 10; // screen pixels
   ShapeKind _shape = ShapeKind.rectangle;
+  ToolbarDock _toolbarDock = ToolbarDock.bottom;
+  ToolbarCorner? _toolbarCorner;
+  bool _hideToolbarWhileWriting = true;
   int _laserColor = laserPalette.first;
+
+  /// The edge the toolbar sits on (when it is not shrunk).
+  ToolbarDock get toolbarDock => _toolbarDock;
+
+  /// The corner the toolbar is shrunk into, or null while it is open.
+  ToolbarCorner? get toolbarCorner => _toolbarCorner;
+
+  /// Opens the toolbar on [dock], or where it was last.
+  void openToolbar([ToolbarDock? dock]) {
+    _toolbarDock = dock ?? _toolbarDock;
+    _toolbarCorner = null;
+    notifyListeners();
+  }
+
+  /// Shrinks the toolbar into [corner], or the one nearest its edge.
+  void shrinkToolbar([ToolbarCorner? corner]) {
+    _toolbarCorner =
+        corner ??
+        switch (_toolbarDock) {
+          ToolbarDock.left => ToolbarCorner.bottomLeft,
+          ToolbarDock.top => ToolbarCorner.topRight,
+          _ => ToolbarCorner.bottomRight,
+        };
+    notifyListeners();
+  }
+
+  /// Whether the toolbar fades away while the pen is down.
+  bool get hideToolbarWhileWriting => _hideToolbarWhileWriting;
+  set hideToolbarWhileWriting(bool value) {
+    _hideToolbarWhileWriting = value;
+    notifyListeners();
+  }
 
   /// Laser pointer colours: bright, readable on paper and on dark PDFs.
   static const laserPalette = <int>[
@@ -153,6 +230,7 @@ class ToolSettings extends ChangeNotifier {
     0xFFFFA8A8, // pink
     0xFFFFC078, // orange
     0xFFD0BFFF, // lavender
+    0xFF66D9E8, // cyan
   ];
 
   static const widthPresets = {
@@ -242,7 +320,7 @@ class ToolSettings extends ChangeNotifier {
   PenPreset get currentPen {
     final tool = activeInkTool;
     final c = config(tool);
-    return PenPreset(tool: tool, color: c.color, width: c.width);
+    return PenPreset(tool: tool, color: c.color, width: c.width, opacity: c.opacity);
   }
 
   /// Saves the current pen. False when it is already saved or the list is full.
@@ -262,7 +340,7 @@ class ToolSettings extends ChangeNotifier {
   /// Switches to [preset]'s tool, colour and width.
   void applyPreset(PenPreset preset) {
     _tool = preset.toolKind;
-    _ink[preset.tool] = InkToolConfig(color: preset.color, width: preset.width);
+    _ink[preset.tool] = InkToolConfig(color: preset.color, width: preset.width, opacity: preset.opacity);
     notifyListeners();
   }
 
@@ -274,7 +352,8 @@ class ToolSettings extends ChangeNotifier {
   Map<String, Object?> toJson() => {
     'schema': 1,
     'ink': {
-      for (final MapEntry(key: tool, value: c) in _ink.entries) tool.name: {'color': c.color, 'width': c.width},
+      for (final MapEntry(key: tool, value: c) in _ink.entries)
+        tool.name: {'color': c.color, 'width': c.width, 'opacity': ?c.opacity},
     },
     'eraserMode': _eraserMode.name,
     'eraserRadius': _eraserRadius,
@@ -284,6 +363,11 @@ class ToolSettings extends ChangeNotifier {
     'laserColor': _laserColor,
     'customColors': _customColors,
     'presets': [for (final p in _presets) p.toJson()],
+    'toolbar': {
+      'dock': _toolbarDock.name,
+      'corner': ?_toolbarCorner?.name,
+      'hideWhileWriting': _hideToolbarWhileWriting,
+    },
   };
 
   /// Takes back what [toJson] wrote; unknown or broken values keep defaults.
@@ -293,7 +377,11 @@ class ToolSettings extends ChangeNotifier {
       for (final tool in StrokeTool.values) {
         final c = ink[tool.name];
         if (c is Map && c['color'] is int && c['width'] is num) {
-          _ink[tool] = InkToolConfig(color: c['color'] as int, width: (c['width'] as num).toDouble().clamp(0.5, 40));
+          _ink[tool] = InkToolConfig(
+            color: c['color'] as int,
+            width: (c['width'] as num).toDouble().clamp(0.5, 40),
+            opacity: _opacity(c['opacity']),
+          );
         }
       }
     }
@@ -307,6 +395,11 @@ class ToolSettings extends ChangeNotifier {
     if (json['customColors'] case final List<Object?> list) {
       _customColors = List.unmodifiable(list.whereType<int>().take(maxCustomColors));
     }
+    if (json['toolbar'] case final Map<Object?, Object?> bar) {
+      _toolbarDock = named(ToolbarDock.values, bar['dock']) ?? _toolbarDock;
+      _toolbarCorner = named(ToolbarCorner.values, bar['corner']);
+      if (bar['hideWhileWriting'] case final bool hide) _hideToolbarWhileWriting = hide;
+    }
     if (json['presets'] case final List<Object?> list) {
       _presets = List.unmodifiable(list.map(PenPreset.fromJson).nonNulls.take(maxPresets));
     }
@@ -315,6 +408,16 @@ class ToolSettings extends ChangeNotifier {
 
   void setColor(StrokeTool tool, int color) {
     _ink[tool] = _ink[tool]!.copyWith(color: color);
+    notifyListeners();
+  }
+
+  static double? _opacity(Object? value) => value is num ? value.toDouble().clamp(0.05, 1.0) : null;
+
+  /// How opaque [tool]'s ink is, chosen or usual.
+  double opacityOf(StrokeTool tool) => _ink[tool]!.opacity ?? InkOpacity.normal(tool);
+
+  void setOpacity(StrokeTool tool, double opacity) {
+    _ink[tool] = _ink[tool]!.copyWith(opacity: _opacity(opacity));
     notifyListeners();
   }
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 
@@ -109,8 +110,14 @@ void showError(BuildContext context, Object error, [StackTrace? stack]) {
   if (context.mounted) showMessage(context, userMessageFor(error));
 }
 
-/// Runs [task] with a modal progress indicator.
-Future<T?> runWithProgress<T>(BuildContext context, String label, Future<T> Function() task) async {
+/// Runs [task] with a modal progress indicator. [status], when given,
+/// replaces [label] as the task moves along ("Importing 3 of 12…").
+Future<T?> runWithProgress<T>(
+  BuildContext context,
+  String label,
+  Future<T> Function() task, {
+  ValueListenable<String>? status,
+}) async {
   final navigator = Navigator.of(context, rootNavigator: true);
   unawaited(
     showDialog<void>(
@@ -123,7 +130,11 @@ Future<T?> runWithProgress<T>(BuildContext context, String label, Future<T> Func
             children: [
               const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2)),
               const SizedBox(width: Insets.lg),
-              Expanded(child: Text(label)),
+              Expanded(
+                child: status == null
+                    ? Text(label)
+                    : ValueListenableBuilder(valueListenable: status, builder: (context, text, _) => Text(text)),
+              ),
             ],
           ),
         ),

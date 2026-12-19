@@ -1,3 +1,5 @@
+import '../../updates/update_controller.dart';
+import '../../updates/update_dialog.dart';
 import '../../help/help_flows.dart';
 
 import 'package:flutter/material.dart';
@@ -157,6 +159,7 @@ class Sidebar extends ConsumerWidget {
             padding: const EdgeInsets.all(8),
             child: Column(
               children: [
+                const UpdateNotice(),
                 _NavItem(
                   icon: Icons.delete_outline,
                   label: 'Trash',
@@ -446,5 +449,40 @@ class _FolderTree extends ConsumerWidget {
 
     walk(null, 0);
     return Column(children: rows);
+  }
+}
+
+/// Appears above Trash when a newer version of the app has been found.
+/// Showing the sidebar is also what starts the quiet daily check.
+class UpdateNotice extends ConsumerStatefulWidget {
+  const UpdateNotice({super.key});
+
+  @override
+  ConsumerState<UpdateNotice> createState() => _UpdateNoticeState();
+}
+
+class _UpdateNoticeState extends ConsumerState<UpdateNotice> {
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(preferencesProvider).checkForUpdates) ref.read(updateControllerProvider).checkIfDue();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final updates = ref.watch(updateControllerProvider);
+    return ListenableBuilder(
+      listenable: updates,
+      builder: (context, _) {
+        final info = updates.available;
+        if (updates.status != UpdateStatus.available || info == null) return const SizedBox.shrink();
+        return _NavItem(
+          icon: Icons.arrow_circle_down_outlined,
+          label: 'Update to ${info.version}',
+          selected: false,
+          onTap: () => showUpdateDialog(context, ref, info),
+        );
+      },
+    );
   }
 }

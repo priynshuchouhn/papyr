@@ -8,6 +8,7 @@ import '../../../app/providers.dart';
 import '../../export/export_flows.dart';
 import '../../../app/theme/tokens.dart';
 import '../../search/search_providers.dart';
+import '../../updates/update_dialog.dart';
 import 'library_flows.dart';
 import 'library_location_flows.dart';
 import 'sidebar.dart';
@@ -46,6 +47,7 @@ class HomeShell extends ConsumerWidget {
           AppCommand.importPdf: importPdf,
           AppCommand.find: find,
           AppCommand.settings: settings,
+          AppCommand.checkForUpdates: () => checkForUpdates(context, ref),
           AppCommand.createBackup: () => ExportFlows(context, ref).createBackup(),
           AppCommand.restoreBackup: () => ExportFlows(context, ref).restoreBackup(),
         },

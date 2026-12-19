@@ -4,6 +4,10 @@
 
 Library (folders, favorites, recents, trash), native macOS menu bar, handwriting engine and laser pointer, paper and page templates with saved page sizes, images and text boxes, PDF import and annotation, typed markdown notes, full-text search, vector PDF export (original pages kept, ink on top), JSON/Markdown export, backup and restore, light and dark themes, macOS build.
 
+## Done (1.1.0)
+
+Dockable object-style toolbar with saved opacity, automatic document previews, in-app update checks, and multi-file import with progress and per-file errors.
+
 ## Known limitations
 
 - **Versions are not in backups**: a backup holds each document as it is now, not its version history. Versions live on this device only.

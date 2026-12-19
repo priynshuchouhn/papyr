@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
+import '../../../core/filesystem/document_store.dart';
 import '../../../core/models/page_spec.dart';
 import '../../drawing/model/page_item.dart';
 import '../../drawing/model/stroke.dart';
@@ -38,6 +39,27 @@ abstract final class ThumbnailRenderer {
       return data?.buffer.asUint8List();
     } finally {
       image.dispose();
+    }
+  }
+
+  /// Draws the first page of a saved document and stores it as the
+  /// document's preview. Returns false when there is nothing to draw.
+  static Future<bool> writeFor(DocumentStore store, String docId) async {
+    PdfPageRenderer? pdf;
+    try {
+      final manifest = await store.readManifest(docId);
+      if (manifest.pages.isEmpty) return false;
+      final spec = manifest.pages.first;
+      if (spec.isPdf) pdf = await PdfPageRenderer.open(store.sourcePdf(docId));
+      final strokes = await store.readPage(docId, spec.id, InkCodec.decode) ?? const <Stroke>[];
+      final items = await store.readItems(docId, spec.id, ItemCodec.decode) ?? const <PageItem>[];
+      final png = await renderPng(spec, strokes, pdf: pdf, items: items, assetFile: (a) => store.assetFile(docId, a));
+      if (png == null) return false;
+      await store.writeThumbnail(docId, Uint8List.fromList(png));
+      await FileImage(store.thumbnailFile(docId)).evict();
+      return true;
+    } finally {
+      await pdf?.dispose();
     }
   }
 }
