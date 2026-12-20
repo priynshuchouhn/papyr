@@ -27,6 +27,7 @@ The build number is the workflow's run number, so every build counts up. A full 
 
 | Tag | What it is |
 |---|---|
+| `v1.1.1` | Move and delete text boxes while editing. Recents lists the last document opened first. |
 | `v1.1.0` | Dockable toolbar, document previews, update checks and multi-file imports. |
 | `v1.0.0` | First stable release. |
 | `v0.1.0-beta.1` | First beta: macOS, iPad (sideload) and the first Windows build. |

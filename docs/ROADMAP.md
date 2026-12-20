@@ -8,6 +8,10 @@ Library (folders, favorites, recents, trash), native macOS menu bar, handwriting
 
 Dockable object-style toolbar with saved opacity, automatic document previews, in-app update checks, and multi-file import with progress and per-file errors.
 
+## Done (1.1.1)
+
+The text toolbar now lets you drag or delete a box while typing. Recents shows opened documents in order of last access, newest first.
+
 ## Known limitations
 
 - **Versions are not in backups**: a backup holds each document as it is now, not its version history. Versions live on this device only.

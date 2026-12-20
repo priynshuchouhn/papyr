@@ -2,8 +2,10 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flutter/material.dart' show MaterialApp, Scaffold, TextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:papyr/app/theme/app_theme.dart';
 import 'package:papyr/core/database/app_database.dart';
 import 'package:papyr/core/errors/app_exception.dart';
 import 'package:papyr/core/filesystem/app_paths.dart';
@@ -16,6 +18,7 @@ import 'package:papyr/features/drawing/model/page_ink.dart';
 import 'package:papyr/features/drawing/model/page_item.dart';
 import 'package:papyr/features/drawing/tools/tool_settings.dart';
 import 'package:papyr/features/editor/application/notebook_session.dart';
+import 'package:papyr/features/editor/presentation/page_items_layer.dart';
 import 'package:papyr/features/export/pdf_document_builder.dart';
 import 'package:papyr/features/library/data/library_repository.dart';
 import 'package:papyr/features/search/search_repository.dart';
@@ -132,6 +135,33 @@ void main() {
     }
 
     PageInk ink() => store.pages['p1']!;
+
+    testWidgets('drag and delete a new text box at double zoom, then undo', (tester) async {
+      settings.tool = ToolKind.text;
+      tap(const Offset(100, 100));
+      final start = d.editing!.item.origin;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: TextBoxEditor(controller: d, pageId: 'p1', zoom: 2, canvasSize: const Size(800, 600)),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'Hello');
+      await tester.drag(find.byTooltip('Drag to move text'), const Offset(40, 60));
+      await tester.pump();
+      expect(d.editing!.item.origin, start + const Offset(20, 30));
+      await tester.tap(find.byTooltip('Delete text box'));
+      await tester.pump();
+      expect(d.editing, isNull);
+      expect(ink().items, isEmpty);
+      d.undo();
+      final restored = ink().items.single as TextItem;
+      expect(restored.text, 'Hello');
+      expect(restored.origin, start + const Offset(20, 30));
+    });
 
     test('text tool: type, commit, edit, empty deletes, undo brings it back', () {
       settings.tool = ToolKind.text;

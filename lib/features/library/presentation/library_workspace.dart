@@ -155,7 +155,7 @@ class LibraryWorkspace extends ConsumerWidget {
       SectionScope(section: LibrarySection.recents) => const EmptyState(
         icon: Icons.schedule,
         title: 'Nothing recent yet',
-        message: 'Notebooks you edit show up here.',
+        message: 'Documents you open show up here.',
       ),
       SectionScope(section: LibrarySection.favorites) => const EmptyState(
         icon: Icons.star_border_rounded,

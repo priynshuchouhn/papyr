@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -147,7 +148,14 @@ class _PageImage extends StatelessWidget {
 /// The text field shown over a text box while it is being typed into. It
 /// sits above the ink so it can take clicks and keyboard focus.
 class TextBoxEditor extends StatefulWidget {
-  const TextBoxEditor({super.key, required this.controller, required this.pageId, required this.zoom});
+  final Size canvasSize;
+  const TextBoxEditor({
+    super.key,
+    required this.canvasSize,
+    required this.controller,
+    required this.pageId,
+    required this.zoom,
+  });
 
   final DrawingController controller;
   final String pageId;
@@ -244,6 +252,7 @@ class _TextBoxEditorState extends State<TextBoxEditor> {
     final item = e.item;
     final z = widget.zoom;
     final c = context.colors;
+    final barWidth = math.min(_FormatBar.width, widget.canvasSize.width);
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -306,10 +315,19 @@ class _TextBoxEditorState extends State<TextBoxEditor> {
           ),
         ),
         Positioned(
-          left: item.origin.dx * z - 5,
+          width: barWidth,
+          left: (item.origin.dx * z - 5).clamp(0.0, widget.canvasSize.width - barWidth),
           // Above the box, or below it when the box is at the top of the page.
           top: item.origin.dy * z >= 40 ? item.origin.dy * z - 36 : (item.origin.dy + item.height) * z + 8,
-          child: _FormatBar(drawing: widget.controller),
+          child: TextFieldTapRegion(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _FormatBar(
+                drawing: widget.controller,
+                onMove: (details) => widget.controller.moveEditingText(details.delta / z, widget.canvasSize / z),
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -319,7 +337,9 @@ class _TextBoxEditorState extends State<TextBoxEditor> {
 /// Bold, italic, underline, strikethrough and lists, just above the box
 /// being edited. Buttons never take focus from the text.
 class _FormatBar extends StatelessWidget {
-  const _FormatBar({required this.drawing});
+  const _FormatBar({required this.drawing, required this.onMove});
+  static const width = 8 * 26.0 + 7 + 4;
+  final GestureDragUpdateCallback onMove;
   final DrawingController drawing;
 
   @override
@@ -336,6 +356,22 @@ class _FormatBar extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Tooltip(
+              message: 'Drag to move text',
+              child: MouseRegion(
+                cursor: SystemMouseCursors.move,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  dragStartBehavior: DragStartBehavior.down,
+                  onPanUpdate: onMove,
+                  child: SizedBox(
+                    width: 26,
+                    height: 24,
+                    child: Icon(Icons.open_with, size: 16, color: c.textSecondary),
+                  ),
+                ),
+              ),
+            ),
             mark(TextMark.bold, Icons.format_bold, 'Bold  (⌘B)'),
             mark(TextMark.italic, Icons.format_italic, 'Italic  (⌘I)'),
             mark(TextMark.underline, Icons.format_underlined, 'Underline  (⌘U)'),
@@ -351,6 +387,7 @@ class _FormatBar extends StatelessWidget {
               tooltip: 'Numbered list  (⇧⌘7)',
               onTap: () => drawing.toggleList(numbered: true),
             ),
+            _FormatButton(icon: Icons.delete_outline, tooltip: 'Delete text box', onTap: drawing.deleteEditingText),
           ],
         ),
       ),

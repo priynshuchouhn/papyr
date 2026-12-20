@@ -1109,6 +1109,31 @@ class DrawingController extends ChangeNotifier {
     _startTextEdit(pageId, item, isNew: false);
   }
 
+  void moveEditingText(Offset delta, Size pageSize) {
+    final e = _editing;
+    if (e == null) return;
+    final item = e.item;
+    final next = item.origin + delta;
+    e.item = item.copyWith(
+      origin: Offset(
+        next.dx.clamp(0.0, math.max(0.0, pageSize.width - item.width)),
+        next.dy.clamp(0.0, math.max(0.0, pageSize.height - item.height)),
+      ),
+    );
+    notifyListeners();
+  }
+
+  void deleteEditingText() {
+    final e = _editing;
+    if (e == null) return;
+    // Commit typing first so Undo can restore even a newly typed box.
+    finishTextEdit();
+    final ink = store.inkFor(e.pageId);
+    if (ink == null || ink.itemById(e.item.id) == null) return;
+    commit(InkEdit(pageId: e.pageId, removedItems: _removedItemsWithIndex(ink, {e.item.id}), label: 'Delete Text'));
+    notifyListeners();
+  }
+
   /// Called by the editor widget as the user types or moves the caret.
   /// Styles move with the text; typed text takes the marks before it (or
   /// those picked with nothing selected); Return continues a list.

@@ -63,7 +63,8 @@ class LibraryRepository {
     final isRecents = scope is SectionScope && scope.section == LibrarySection.recents;
     if (isRecents) {
       q
-        ..orderBy([(d) => OrderingTerm.desc(d.updatedAt)])
+        ..where((d) => d.openedAt.isNotNull())
+        ..orderBy([(d) => OrderingTerm.desc(d.openedAt)])
         ..limit(recentsLimit);
     } else if (isTrash) {
       q.orderBy([(d) => OrderingTerm.desc(d.trashedAt)]);

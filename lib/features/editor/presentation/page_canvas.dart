@@ -248,89 +248,90 @@ class _PageCanvasState extends State<PageCanvas> {
               onExit: (_) => _drawing.hover(_pageId, null),
               child: child,
             ),
-            child: Listener(
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: _down,
-              onPointerMove: _move,
-              onPointerUp: _up,
-              onPointerCancel: _cancel,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  RepaintBoundary(child: background),
-                  // Images and text boxes sit on the paper, under the ink.
-                  if (ink != null)
-                    RepaintBoundary(
-                      child: PageItemsLayer(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                RepaintBoundary(child: background),
+                // Images and text boxes sit on the paper, under the ink.
+                if (ink != null)
+                  RepaintBoundary(
+                    child: PageItemsLayer(
+                      ink: ink,
+                      zoom: zoom,
+                      assetFile: widget.session.assetFile,
+                      controller: _drawing,
+                    ),
+                  ),
+                if (ink != null)
+                  RepaintBoundary(
+                    child: CustomPaint(
+                      painter: InkPainter(
                         ink: ink,
+                        picture: _picture,
+                        tiles: _tiles..attach(ink),
                         zoom: zoom,
-                        assetFile: widget.session.assetFile,
-                        controller: _drawing,
-                      ),
-                    ),
-                  if (ink != null)
-                    RepaintBoundary(
-                      child: CustomPaint(
-                        painter: InkPainter(
-                          ink: ink,
-                          picture: _picture,
-                          tiles: _tiles..attach(ink),
-                          zoom: zoom,
-                          devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
-                          visibleArea: _visiblePageArea,
-                          // Scrolling changes which tiles are needed.
-                          repaint: Listenable.merge([
-                            ink,
-                            _tilesChanged,
-                            Scrollable.maybeOf(context)?.position,
-                            Scrollable.maybeOf(context, axis: Axis.horizontal)?.position,
-                          ]),
-                        ),
-                        size: size,
-                      ),
-                    ),
-                  RepaintBoundary(
-                    child: CustomPaint(
-                      painter: RulerPainter(controller: _drawing, pageId: spec.id, zoom: zoom, accent: c.accent),
-                      size: size,
-                    ),
-                  ),
-                  RepaintBoundary(
-                    child: CustomPaint(
-                      painter: LiveInkPainter(controller: _drawing, pageId: spec.id, zoom: zoom, accent: c.accent),
-                      size: size,
-                    ),
-                  ),
-                  // Its own layer: the fade animates without repainting ink.
-                  RepaintBoundary(
-                    child: CustomPaint(
-                      painter: LaserPainter(
-                        laser: _drawing.laser,
-                        settings: _drawing.settings,
-                        pageId: spec.id,
-                        zoom: zoom,
+                        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+                        visibleArea: _visiblePageArea,
+                        // Scrolling changes which tiles are needed.
+                        repaint: Listenable.merge([
+                          ink,
+                          _tilesChanged,
+                          Scrollable.maybeOf(context)?.position,
+                          Scrollable.maybeOf(context, axis: Axis.horizontal)?.position,
+                        ]),
                       ),
                       size: size,
                     ),
                   ),
-                  ImageCropOverlay(
-                    controller: _drawing,
-                    pageId: spec.id,
-                    zoom: zoom,
-                    assetFile: widget.session.assetFile,
+                RepaintBoundary(
+                  child: CustomPaint(
+                    painter: RulerPainter(controller: _drawing, pageId: spec.id, zoom: zoom, accent: c.accent),
+                    size: size,
                   ),
-                  TextBoxEditor(controller: _drawing, pageId: spec.id, zoom: zoom),
-                  if (_dropHover)
-                    IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: c.accent.withValues(alpha: 0.06),
-                          border: Border.all(color: c.accent, width: 2),
-                        ),
+                ),
+                RepaintBoundary(
+                  child: CustomPaint(
+                    painter: LiveInkPainter(controller: _drawing, pageId: spec.id, zoom: zoom, accent: c.accent),
+                    size: size,
+                  ),
+                ),
+                // Its own layer: the fade animates without repainting ink.
+                RepaintBoundary(
+                  child: CustomPaint(
+                    painter: LaserPainter(
+                      laser: _drawing.laser,
+                      settings: _drawing.settings,
+                      pageId: spec.id,
+                      zoom: zoom,
+                    ),
+                    size: size,
+                  ),
+                ),
+                ImageCropOverlay(
+                  controller: _drawing,
+                  pageId: spec.id,
+                  zoom: zoom,
+                  assetFile: widget.session.assetFile,
+                ),
+                // The text field and its toolbar handle their own pointer events.
+                Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: _down,
+                  onPointerMove: _move,
+                  onPointerUp: _up,
+                  onPointerCancel: _cancel,
+                ),
+                TextBoxEditor(controller: _drawing, pageId: spec.id, zoom: zoom, canvasSize: size),
+                if (_dropHover)
+                  IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: c.accent.withValues(alpha: 0.06),
+                        border: Border.all(color: c.accent, width: 2),
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),

@@ -59,6 +59,22 @@ void main() {
     expect(hits.map((h) => h.entityId), [id]);
   });
 
+  test('Recents lists opened documents by last open, independent of saves', () async {
+    final a = await notebook('A');
+    final b = await repo.createNote(title: 'B');
+    await notebook('Unopened');
+    final recent = repo.watchDocuments(const SectionScope(LibrarySection.recents), sort: DocumentSort.title);
+    expect(await recent.first, isEmpty);
+    await repo.markOpened(a);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    await repo.markOpened(b);
+    await repo.recordSave(a);
+    expect((await recent.first).map((d) => d.id), [b, a]);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    await repo.markOpened(a);
+    expect((await recent.first).map((d) => d.id), [a, b]);
+  });
+
   test('scopes: favorites, folders, trash, kind filter', () async {
     final folder = await repo.createFolder('School');
     final a = await notebook('A', folderId: folder);
